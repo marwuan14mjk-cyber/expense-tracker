@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>حاسبة المصروف</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --inner: #0b1220;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --red: #ef4444;
+      --yellow: #eab308;
+    }
+
+    body.light {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --inner: #f8fafc;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: rgba(56, 189, 248, 0.3);
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Tahoma, Arial, sans-serif;
+      min-height: 100%;
+    }
+
+    body {
+      padding: 12px 12px 104px;
+    }
+
+    .app {
+      max-width: 560px;
+      margin: 0 auto;
+    }
+
+    .diag {
+      background: var(--inner);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 12px;
+      color: var(--green);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .diag.error {
+      color: #fca5a5;
+      border-color: var(--red);
+    }
+
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 20px;
+      color: var(--accent);
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .muted {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .total {
+      font-size: 32px;
+      font-weight: 700;
+      color: var(--green);
+      margin: 4px 0;
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+      align-items: center;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 11px 12px;
+      margin-top: 8px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--inner);
+      color: var(--text);
+      font-size: 15px;
+    }
+
+    .row input {
+      margin-top: 0;
+      flex: 1;
+      min-width: 160px;
+    }
+
+    button {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--inner);
+      color: var(--text);
+      padding: 10px 13px;
+      border-radius: 10px;
+      font-size: 14px;
+      cursor: pointer;
+      touch-action: manipulation;
+      user-select: none;
+    }
+
+    button.active {
+      background: var(--accent);
+      color: #0f172a;
+      border-color: var(--accent);
+      font-weight: 700;
+    }
+
+    .btn-green {
+      width: 100%;
+      margin-top: 10px;
+      padding: 12px;
+      background: var(--green);
+      color: #052e16;
+      border: none;
+      font-weight: 700;
+      font-size: 16px;
+    }
+
+    .btn-blue {
+      background: var(--accent);
+      color: #0f172a;
+      border: none;
+      font-weight: 700;
+    }
+
+    .btn-red {
+      background: var(--red);
+      color: #ffffff;
+      border: none;
+    }
+
+    .bar {
+      width: 100%;
+      height: 10px;
+      background: var(--inner);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+
+    .fill {
+      height: 100%;
+      width: 0%;
+      background: var(--green);
+      transition: width 0.2s ease;
+    }
+
+    .item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--inner);
+      border: 1px solid var(--border);
+      margin-top: 8px;
+    }
+
+    .price {
+      color: #f87171;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .status {
+      margin-top: 8px;
+      color: var(--accent);
+      font-size: 13px;
+      min-height: 18px;
+    }
+
+    .dock {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      padding: 10px 12px;
+      z-index: 40;
+    }
+
+    .dock button {
+      width: 100%;
+      max-width: 560px;
+      display: block;
+      margin: 0 auto;
+      background: #0284c7;
+      color: #ffffff;
+      border: none;
+      font-weight: 700;
+      padding: 12px;
+    }
+
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.82);
+      padding: 14px;
+      align-items: center;
+      justify-content: center;
+      z-index: 70;
+    }
+
+    .modal.open {
+      display: flex;
+    }
+
+    .mcard {
+      width: 100%;
+      max-width: 450px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      max-height: 86vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .log {
+      flex: 1;
+      overflow-y: auto;
+      background: var(--inner);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      margin: 10px 0;
+      min-height: 150px;
+      max-height: 290px;
+    }
+
+    .msg {
+      padding: 8px 10px;
+      border-radius: 10px;
+      margin-bottom: 8px;
+      font-size: 14px;
+      white-space: pre-line;
+    }
+
+    .msg.u {
+      background: #0284c7;
+      color: #ffffff;
+      margin-left: 24px;
+    }
+
+    .msg.a {
+      background: var(--border);
+      color: var(--text);
+      margin-right: 24px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="diag" id="diagBox">
+      <span id="diagText">جاري التشغيل...</span>
+      <span id="diagCount">الضغطات: 0</span>
+    </div>
+
+    <div class="top">
+      <h1>حاسبة المصروف</h1>
+      <div class="row" style="margin-top:0;">
+        <button type="button" data-action="open-curr">العملة: <span id="currLbl">ج.م</span></button>
+        <button type="button" data-action="theme">الوضع</button>
+      </div>
+    </div>
+
+    <section class="card">
+      <div class="muted">إجمالي المصاريف</div>
+      <div class="total"><span id="totalLbl">0</span> <span class="curr-sym">ج.م</span></div>
+      <div class="muted">اليوم: <strong id="todayLbl">0</strong> <span class="curr-sym">ج.م</span></div>
+
+      <div class="row">
+        <input type="text" id="budInp" placeholder="حد الميزانية">
+        <button type="button" class="btn-blue" data-action="save-bud">حفظ الحد</button>
+      </div>
+
+      <div class="bar"><div class="fill" id="fill"></div></div>
+      <div class="muted" id="budLbl" style="margin-top:6px;">حدد ميزانية لمتابعة النسبة</div>
+      <div class="muted" id="topLbl" style="margin-top:6px;">أعلى تصنيف: -</div>
+      <div class="muted" id="avgLbl" style="margin-top:4px;">متوسط اليوم: -</div>
+    </section>
+
+    <section class="card">
+      <input type="text" id="amtInp" placeholder="اكتب المبلغ (مثلاً: 25)">
+      <div class="row">
+        <button type="button" data-quick="10">+10</button>
+        <button type="button" data-quick="20">+20</button>
+        <button type="button" data-quick="50">+50</button>
+        <button type="button" data-quick="100">+100</button>
+        <button type="button" data-quick="200">+200</button>
+      </div>
+
+      <input type="text" id="noteInp" placeholder="ملاحظة اختيارية">
+      <div class="row">
+        <button type="button" class="cat-btn active" data-cat="food">أكل</button>
+        <button type="button" class="cat-btn" data-cat="transport">مواصلات</button>
+        <button type="button" class="cat-btn" data-cat="fun">ترفيه</button>
+        <button type="button" class="cat-btn" data-cat="other">أخرى</button>
+      </div>
+
+      <button type="button" class="btn-green" data-action="add">+ ضيف المصروف</button>
+      <div class="status" id="statusLbl"></div>
+    </section>
+
+    <section class="card">
+      <div class="row" style="margin-top:0;">
+        <button type="button" data-action="close-day">إقفال يوم</button>
+        <button type="button" data-action="img">حفظ كصورة</button>
+        <button type="button" data-action="copy">نسخ ملخص اليوم</button>
+        <button type="button" data-action="export">تصدير</button>
+        <button type="button" data-action="import">استيراد</button>
+        <button type="button" class="btn-red" data-action="clear">مسح الكل</button>
+      </div>
+
+      <input type="file" id="fileInp" accept=".json" style="display:none;">
+      <input type="text" id="searchInp" placeholder="ابحث في الملاحظات...">
+
+      <div class="row">
+        <button type="button" class="flt-btn active" data-flt="ALL">الكل</button>
+        <button type="button" class="flt-btn" data-flt="food">أكل</button>
+        <button type="button" class="flt-btn" data-flt="transport">مواصلات</button>
+        <button type="button" class="flt-btn" data-flt="fun">ترفيه</button>
+        <button type="button" class="flt-btn" data-flt="other">أخرى</button>
+      </div>
+
+      <div id="listBox"></div>
+    </section>
+  </div>
+
+  <div class="dock">
+    <button type="button" data-action="open-ai">التحدث مع الذكاء الاصطناعي</button>
+  </div>
+
+  <div class="modal" id="currModal">
+    <div class="mcard">
+      <h3 style="margin:0 0 8px;">اختار عملتك</h3>
+      <select id="currSel"></select>
+      <button type="button" class="btn-green" data-action="save-curr">تأكيد العملة</button>
+    </div>
+  </div>
+
+  <div class="modal" id="aiModal">
+    <div class="mcard">
+      <div class="top" style="margin-bottom:4px;">
+        <h3 style="margin:0;">التحدث مع الذكاء الاصطناعي</h3>
+        <button type="button" data-action="close-ai">إغلاق</button>
+      </div>
+      <div class="muted">قوله اللي عملته أو اسأل عن ملخصك أو ميزانيتك:</div>
+      <div class="row" style="margin-top:6px;">
+        <button type="button" data-cmd="أهلاً">تحية: أهلاً</button>
+        <button type="button" data-cmd="25 * 4 + 10">حساب: 25*4+10</button>
+        <button type="button" data-cmd="صرفت 25 أكل فول">مثال: أكل 25</button>
+        <button type="button" data-cmd="ملخص">ملخص</button>
+      </div>
+      <div class="log" id="logBox"></div>
+      <div class="row" style="margin-top:0;">
+        <input type="text" id="aiInp" placeholder="اكتب هنا...">
+        <button type="button" class="btn-blue" data-action="send-ai">إرسال</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var CATS = { food: 'أكل', transport: 'مواصلات', fun: 'ترفيه', other: 'أخرى' };
+      var CURR = [
+        { code: 'EGP', sym: 'ج.م', name: 'الجنيه المصري' },
+        { code: 'SAR', sym: 'ر.س', name: 'الريال السعودي' },
+        { code: 'AED', sym: 'د.إ', name: 'الدرهم الإماراتي' },
+        { code: 'KWD', sym: 'د.ك', name: 'الدينار الكويتي' },
+        { code: 'QAR', sym: 'ر.ق', name: 'الريال القطري' },
+        { code: 'BHD', sym: 'د.ب', name: 'الدينار البحريني' },
+        { code: 'OMR', sym: 'ر.ع', name: 'الريال العماني' },
+        { code: 'JOD', sym: 'د.أ', name: 'الدينار الأردني' },
+        { code: 'USD', sym: '$', name: 'الدولار الأمريكي' },
+        { code: 'EUR', sym: '€', name: 'اليورو' },
+        { code: 'GBP', sym: '£', name: 'الجنيه الإسترليني' },
+        { code: 'TRY', sym: '₺', name: 'الليرة التركية' }
+      ];
+
+      var mem = {};
+      var clicks = 0;
+
+      function $(id) { return document.getElementById(id); }
+
+      function showError(msg) {
+        var box = $('diagBox');
+        var txt = $('diagText');
+        if (box) box.className = 'diag error';
+        if (txt) txt.textContent = 'خطأ: ' + msg;
+      }
+
+      window.onerror = function (msg, src, line) {
+        showError((msg || 'خطأ') + (line ? ' (سطر ' + line + ')' : ''));
+      };
+
+      function bumpClick(label) {
+        clicks += 1;
+        if ($('diagCount')) $('diagCount').textContent = 'الضغطات: ' + clicks;
+        if ($('diagText') && label) $('diagText').textContent = 'شغال • آخر ضغطة: ' + label;
+      }
+
+      function g(k) {
+        try { return window.localStorage.getItem(k); }
+        catch (e) { return Object.prototype.hasOwnProperty.call(mem, k) ? mem[k] : null; }
+      }
+
+      function s(k, v) {
+        try { window.localStorage.setItem(k, v); }
+        catch (e) { mem[k] = v; }
+      }
+
+      function normalizeDigits(str) {
+        return String(str || '')
+          .replace(/[٠-٩]/g, function (d) { return String(d.charCodeAt(0) - 1632); })
+          .replace(/[۰-۹]/g, function (d) { return String(d.charCodeAt(0) - 1776); })
+          .replace(/،/g, '.');
+      }
+
+      function num(v) {
+        if (v == null) return NaN;
+        var t = normalizeDigits(v).replace(/,/g, '.').replace(/[^0-9.]/g, '');
+        return parseFloat(t);
+      }
+
+      function evalSafeMath(expr) {
+        var cleaned = normalizeDigits(expr)
+          .replace(/×/g, '*')
+          .replace(/÷/g, '/')
+          .replace(/−/g, '-')
+          .replace(/–/g, '-')
+          .replace(/\^/g, '**')
+          .replace(/=/g, '');
+
+        var pctMatch = cleaned.match(/^\s*(\d+(?:\.\d+)?)\s*%\s*(?:من|of)\s*(\d+(?:\.\d+)?)\s*$/i);
+        if (pctMatch) {
+          return (parseFloat(pctMatch[1]) / 100) * parseFloat(pctMatch[2]);
+        }
+
+        if (!/^[0-9+\-*/().\s*]+$/.test(cleaned)) return NaN;
+        if (!/[+\-*/]/.test(cleaned.replace(/\*\*/g, '*'))) return NaN;
+
+        try {
+          var fn = new Function('return (' + cleaned + ');');
+          var val = fn();
+          if (typeof val === 'number' && isFinite(val)) {
+            return Math.round(val * 1000000) / 1000000;
+          }
+          return NaN;
+        } catch (err) {
+          return NaN;
+        }
+      }
+
+      function tkey() {
+        var d = new Date();
+        return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+      }
+
+      var state = {
+        expenses: [],
+        budget: 0,
+        currency: { code: 'EGP', sym: 'ج.م', name: 'الجنيه المصري' },
+        theme: 'dark',
+        cat: 'food',
+        filter: 'ALL',
+        closed: []
+      };
+
+      function load() {
+        try { var e = JSON.parse(g('masroof_ex') || '[]'); if (Array.isArray(e)) state.expenses = e; } catch (err) {}
+        try { var c = JSON.parse(g('masroof_cu') || 'null'); if (c && c.sym) state.currency = c; } catch (err) {}
+        try { var cl = JSON.parse(g('masroof_cl') || '[]'); if (Array.isArray(cl)) state.closed = cl; } catch (err) {}
+        state.theme = g('masroof_th') === 'light' ? 'light' : 'dark';
+        var b = num(g('masroof_bu'));
+        state.budget = isFinite(b) && b > 0 ? b : 0;
+      }
+
+      function saveEx() { s('masroof_ex', JSON.stringify(state.expenses)); }
+      function sym() { return (state.currency && state.currency.sym) || 'ج.م'; }
+      function say(m) { if ($('statusLbl')) $('statusLbl').textContent = m; }
+
+      function applyTheme() {
+        document.body.className = state.theme === 'light' ? 'light' : '';
+        s('masroof_th', state.theme);
+      }
+
+      function fillCurr() {
+        var sel = $('currSel');
+        if (!sel) return;
+        sel.innerHTML = '';
+        for (var i = 0; i < CURR.length; i += 1) {
+          var o = document.createElement('option');
+          o.value = CURR[i].code;
+          o.textContent = CURR[i].name + ' (' + CURR[i].sym + ')';
+          sel.appendChild(o);
+        }
+        sel.value = state.currency.code || 'EGP';
+      }
+
+      function stats() {
+        var tot = 0, td = 0, sums = { food: 0, transport: 0, fun: 0, other: 0 }, days = {}, tk = tkey();
+        for (var i = 0; i < state.expenses.length; i += 1) {
+          var it = state.expenses[i];
+          var a = Number(it.amount) || 0;
+          var c = Object.prototype.hasOwnProperty.call(sums, it.cat) ? it.cat : 'other';
+          tot += a;
+          sums[c] += a;
+          if (it.day === tk) td += a;
+          if (it.day) days[it.day] = (days[it.day] || 0) + a;
+        }
+        var dk = Object.keys(days);
+        return { tot: tot, td: td, sums: sums, avg: dk.length ? Math.round(tot / dk.length) : 0 };
+      }
+
+      function render() {
+        var sy = sym();
+        if ($('currLbl')) $('currLbl').textContent = sy;
+        var units = document.getElementsByClassName('curr-sym');
+        for (var i = 0; i < units.length; i += 1) units[i].textContent = sy;
+
+        var st = stats();
+        if ($('totalLbl')) $('totalLbl').textContent = st.tot;
+        if ($('todayLbl')) $('todayLbl').textContent = st.td;
+
+        var fill = $('fill'), bl = $('budLbl');
+        if (fill && bl) {
+          if (state.budget > 0) {
+            var p = (st.tot / state.budget) * 100;
+            fill.style.width = Math.min(p, 100) + '%';
+            fill.style.background = p < 70 ? '#22c55e' : (p <= 100 ? '#eab308' : '#ef4444');
+            bl.textContent = p <= 100
+              ? ('متبقي ' + (state.budget - st.tot) + ' ' + sy + ' (' + Math.round(p) + '%)')
+              : ('عدّيت الحد بـ ' + (st.tot - state.budget) + ' ' + sy);
+          } else {
+            fill.style.width = '0%';
+            bl.textContent = 'حدد ميزانية لمتابعة النسبة';
+          }
+        }
+
+        if ($('topLbl')) {
+          if (st.tot > 0) {
+            var ks = ['food', 'transport', 'fun', 'other'].sort(function (a, b) { return st.sums[b] - st.sums[a]; });
+            $('topLbl').textContent = 'أعلى تصنيف: ' + CATS[ks[0]] + ' (' + Math.round((st.sums[ks[0]] / st.tot) * 100) + '%)';
+          } else {
+            $('topLbl').textContent = 'أعلى تصنيف: -';
+          }
+        }
+
+        if ($('avgLbl')) {
+          var closed = state.closed.indexOf(tkey()) !== -1;
+          $('avgLbl').textContent = (st.avg > 0 ? 'متوسط اليوم: ' + st.avg + ' ' + sy : 'متوسط اليوم: -') + (closed ? ' • اليوم مقفول' : '');
+        }
+
+        var box = $('listBox');
+        if (!box) return;
+        box.innerHTML = '';
+
+        var q = ($('searchInp') && $('searchInp').value) ? $('searchInp').value.trim() : '';
+        var shown = 0;
+
+        for (var j = 0; j < state.expenses.length; j += 1) {
+          var it = state.expenses[j];
+          if (state.filter !== 'ALL' && it.cat !== state.filter) continue;
+          var cname = CATS[it.cat] || 'أخرى';
+          var note = String(it.note || '');
+          if (q && note.indexOf(q) === -1 && cname.indexOf(q) === -1) continue;
+
+          shown += 1;
+          var row = document.createElement('div');
+          row.className = 'item';
+
+          var left = document.createElement('div');
+          left.innerHTML = '<strong>' + cname + '</strong><div class="muted">' + (note || it.date || '') + '</div>';
+
+          var right = document.createElement('div');
+          right.className = 'row';
+          right.style.marginTop = '0';
+
+          var pr = document.createElement('span');
+          pr.className = 'price';
+          pr.textContent = '-' + it.amount + ' ' + sy;
+
+          var ed = document.createElement('button');
+          ed.type = 'button';
+          ed.textContent = 'تعديل';
+          ed.setAttribute('data-edit', String(j));
+
+          var dl = document.createElement('button');
+          dl.type = 'button';
+          dl.className = 'btn-red';
+          dl.textContent = '×';
+          dl.setAttribute('data-del', String(j));
+
+          right.appendChild(pr);
+          right.appendChild(ed);
+          right.appendChild(dl);
+          row.appendChild(left);
+          row.appendChild(right);
+          box.appendChild(row);
+        }
+
+        if (!shown) box.innerHTML = '<div class="muted" style="text-align:center;padding:12px;">مفيش مصاريف</div>';
+      }
+
+      function addRec(a, c, nt) {
+        state.expenses.unshift({
+          amount: a,
+          cat: c,
+          note: nt || '',
+          day: tkey(),
+          date: new Date().toLocaleDateString('ar-EG')
+        });
+        saveEx();
+        render();
+      }
+
+      function pushMsg(cls, t) {
+        var l = $('logBox');
+        if (!l) return;
+        var d = document.createElement('div');
+        d.className = 'msg ' + cls;
+        d.textContent = t;
+        l.appendChild(d);
+        l.scrollTop = l.scrollHeight;
+      }
+
+      function ai(raw) {
+        var t = (raw || '').trim();
+        if (!t) return;
+        pushMsg('u', t);
+
+        var sy = sym();
+        var a = num(t);
+        var low = t.toLowerCase();
+
+        if (/امسح|احذف|تراجع/.test(t) && /مصروف|اخر|آخر|واحد|اللي فات/.test(t)) {
+          if (!state.expenses.length) { pushMsg('a', 'مفيش مصاريف متسجلة عشان أمسحها.'); return; }
+          var rm = state.expenses.shift();
+          saveEx();
+          render();
+          pushMsg('a', 'تمام، مسحت آخر مصروف (' + rm.amount + ' ' + sy + ').');
+          return;
+        }
+
+        if (/ميزان|حد|زود/.test(t) && isFinite(a) && a > 0) {
+          state.budget = /زود|ضيف/.test(t) ? (state.budget + a) : a;
+          s('masroof_bu', String(state.budget));
+          if ($('budInp')) $('budInp').value = state.budget;
+          render();
+          pushMsg('a', 'تم تحديث الميزانية وبقت ' + state.budget + ' ' + sy + '.');
+          return;
+        }
+
+        var hasSpendWord = /صرفت|دفعت|جبت|اشتريت|حساب مصروف|سجل مصروف/.test(t);
+        var hasCatWord = /أكل|اكل|فطار|غدا|عشا|شاي|قهوة|ساندوتش|فول|طعمية|مكرونة|عصير|مواصل|مترو|ميكروباص|تاكسي|اوبر|كريم|بنزين|تذكرة|ترفيه|لعب|خروج|سينما|كورة|بلايستيشن|شحن/.test(t);
+
+        if (isFinite(a) && a > 0 && (hasSpendWord || hasCatWord)) {
+          var c = 'other';
+          if (/أكل|اكل|فطار|غدا|عشا|شاي|قهوة|ساندوتش|فول|طعمية|مكرونة|عصير/.test(t)) c = 'food';
+          else if (/مواصل|مترو|ميكروباص|تاكسي|اوبر|كريم|بنزين|تذكرة/.test(t)) c = 'transport';
+          else if (/ترفيه|لعب|خروج|سينما|كورة|بلايستيشن|شحن/.test(t)) c = 'fun';
+
+          addRec(a, c, t);
+          var st = stats();
+          var extra = '';
+          if (state.budget > 0) {
+            var left = state.budget - st.total;
+            extra = left >= 0 ? (' | متبقي من الحد: ' + left + ' ' + sy) : (' | عدّيت الحد بـ ' + Math.abs(left) + ' ' + sy);
+          }
+          pushMsg('a', 'سجلت ' + a + ' ' + sy + ' تحت «' + CATS[c] + '».' + extra);
+          return;
+        }
+
+        var asksExplicitSummary = /^(ملخص|ملخصي|هات الملخص|اعرض الملخص|كام صرفت|مصاريف الشهر|إحصائيات|احصائيات)$/i.test(t) || /ملخص المصاريف|إجمالي المصاريف|اجمالي المصاريف/.test(t) || low === 'summary';
+        if (asksExplicitSummary) {
+          var x = stats();
+          pushMsg('a', 'ملخصك:\n• اليوم: ' + x.td + ' ' + sy + '\n• الإجمالي: ' + x.tot + ' ' + sy + '\n• أكل ' + x.sums.food + ' | مواصلات ' + x.sums.transport + ' | ترفيه ' + x.sums.fun + ' | أخرى ' + x.sums.other);
+          return;
+        }
+
+        var mathExpr = t.replace(/^(احسب|حل|كام|ناتج)\s+/i, '');
+        var mathRes = evalSafeMath(mathExpr);
+        if (isFinite(mathRes)) {
+          pushMsg('a', 'الناتج: ' + mathRes);
+          return;
+        }
+
+        if (/^(أهلا|أهلاً|اهلا|مرحبا|مرحباً|السلام|هاي|hi|hello|هلا)/i.test(t)) {
+          pushMsg('a', 'أهلاً بيك! أقدر أدردش معاك، أحسب مسائل رياضية، أو أسجل مصروفك لو قلت مثلاً "صرفت 25 أكل".');
+          return;
+        }
+        if (/عامل إيه|ازيك|إزيك|كيف حالك|خبارك/.test(t)) {
+          pushMsg('a', 'الحمد لله تمام، جاهز لأي سؤال أو حساب.');
+          return;}
+        if (/اسمك|مين انت|مين أنت/.test(t)) {
+          pushMsg('a', 'أنا المساعد المدمج جوه حاسبة المصروف.');
+          return;
+        }
+        if (/شكرا|شكراً|تسلم|يعطيك العافية/.test(t)) {
+          pushMsg('a', 'العفو! تحب نحسب حاجة أو نسجل مصروف؟');
+          return;
+        }
+
+        pushMsg('a', 'فهمتك إنك بتدردش، بس مش محتاج أفتح سيرة المصاريف دلوقتي.\nجرّب تكتب مسألة حسابية (زي 15*4) أو قول "صرفت 30 أكل" أو "ملخص".');
+      }
+
+      function closestBtn(target) {
+        var el = target;
+        while (el && el !== document) {
+          if (el.tagName === 'BUTTON') return el;
+          el = el.parentNode;
+        }
+        return null;
+      }
+
+      function onTap(e) {
+        var btn = closestBtn(e.target);
+        if (!btn) return;
+
+        var quick = btn.getAttribute('data-quick');
+        if (quick) {
+          bumpClick('+' + quick);
+          var inp = $('amtInp');
+          if (inp) inp.value = (num(inp.value) || 0) + (num(quick) || 0);
+          return;
+        }
+
+        var cat = btn.getAttribute('data-cat');
+        if (cat) {
+          bumpClick(CATS[cat] || cat);
+          state.cat = cat;
+          var cs = document.getElementsByClassName('cat-btn');
+          for (var i = 0; i < cs.length; i += 1) cs[i].className = 'cat-btn' + (cs[i] === btn ? ' active' : '');
+          return;
+        }
+
+        var flt = btn.getAttribute('data-flt');
+        if (flt) {
+          bumpClick('فلتر');
+          state.filter = flt;
+          var fs = document.getElementsByClassName('flt-btn');
+          for (var j = 0; j < fs.length; j += 1) fs[j].className = 'flt-btn' + (fs[j] === btn ? ' active' : '');
+          render();
+          return;
+        }
+
+        var cmd = btn.getAttribute('data-cmd');
+        if (cmd) { bumpClick('أمر'); ai(cmd); return; }
+
+        var editIdx = btn.getAttribute('data-edit');
+        if (editIdx !== null) {
+          bumpClick('تعديل');
+          var idx = Number(editIdx);
+          var cur = state.expenses[idx];
+          if (!cur) return;
+          var na = prompt('المبلغ الجديد:', cur.amount);
+          if (na === null) return;
+          var pn = num(na);
+          if (!(pn > 0)) { say('مبلغ غير صالح'); return; }
+          var nn = prompt('الملاحظة:', cur.note || '');
+          cur.amount = pn;
+          if (nn !== null) cur.note = nn.trim();
+          saveEx();
+          render();
+          say('تم التعديل');
+          return;
+        }
+
+        var delIdx = btn.getAttribute('data-del');
+        if (delIdx !== null) {
+          bumpClick('حذف');
+          state.expenses.splice(Number(delIdx), 1);
+          saveEx();
+          render();
+          return;
+        }
+
+        var act = btn.getAttribute('data-action');
+        if (!act) return;
+        bumpClick(act);
+
+        if (act === 'open-curr') { fillCurr(); $('currModal').className = 'modal open'; return; }
+        if (act === 'save-curr') {
+          var code = $('currSel').value;
+          for (var k = 0; k < CURR.length; k += 1) if (CURR[k].code === code) { state.currency = CURR[k]; break; }
+          s('masroof_cu', JSON.stringify(state.currency));
+          $('currModal').className = 'modal';
+          render();
+          say('تم اختيار العملة');
+          return;
+        }
+        if (act === 'theme') { state.theme = state.theme === 'dark' ? 'light' : 'dark'; applyTheme(); return; }
+        if (act === 'save-bud') {
+          var v = num($('budInp').value);
+          state.budget = isFinite(v) && v > 0 ? v : 0;
+          s('masroof_bu', String(state.budget));
+          render();
+          say('تم حفظ الحد');
+          return;
+        }
+        if (act === 'add') {
+          var a = num($('amtInp').value);
+          if (!(a > 0)) { say('اكتب مبلغ صحيح'); return; }
+          addRec(a, state.cat, $('noteInp').value.trim());
+          $('amtInp').value = '';
+          $('noteInp').value = '';
+          say('تمت الإضافة');
+          return;
+        }
+        if (act === 'close-day') {
+          var tk = tkey();
+          if (state.closed.indexOf(tk) === -1) state.closed.push(tk);
+          s('masroof_cl', JSON.stringify(state.closed));
+          render();
+          say('تم إقفال اليوم • المتوسط ' + stats().avg + ' ' + sym());
+          return;
+        }
+        if (act === 'img') {var st = stats(), sy = sym(), c = document.createElement('canvas');
+          c.width = 700; c.height = 340;
+          var ctx = c.getContext('2d');
+          ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, 700, 340);
+          ctx.fillStyle = '#38bdf8'; ctx.font = 'bold 32px Tahoma'; ctx.fillText('حاسبة المصروف', 36, 70);
+          ctx.fillStyle = '#22c55e'; ctx.font = 'bold 44px Tahoma'; ctx.fillText('الإجمالي: ' + st.tot + ' ' + sy, 36, 155);
+          ctx.fillStyle = '#f8fafc'; ctx.font = '26px Tahoma'; ctx.fillText('اليوم: ' + st.td + ' ' + sy, 36, 225);
+          var aLink = document.createElement('a');
+          aLink.href = c.toDataURL('image/png');
+          aLink.download = 'summary.png';
+          aLink.click();
+          say('تم حفظ الصورة');
+          return;
+        }
+        if (act === 'copy') {
+          var st2 = stats(), sy2 = sym();
+          var txt = 'ملخص اليوم: ' + st2.td + ' ' + sy2 + ' | الإجمالي: ' + st2.tot + ' ' + sy2;
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(txt).then(function () { say('تم النسخ'); }, function () { say('تعذر النسخ'); });
+          } else {
+            say('النسخ غير مدعوم');
+          }
+          return;
+        }
+        if (act === 'export') {
+          var blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+          var url = URL.createObjectURL(blob);
+          var link = document.createElement('a');
+          link.href = url; link.download = 'backup.json'; link.click();
+          URL.revokeObjectURL(url);
+          say('تم التصدير');
+          return;
+        }
+        if (act === 'import') { $('fileInp').click(); return; }
+        if (act === 'clear') {
+          if (state.expenses.length && confirm('مسح كل المصاريف؟') && confirm('تأكيد أخير؟')) {
+            state.expenses = []; saveEx(); render(); say('تم المسح');
+          }
+          return;
+        }
+        if (act === 'open-ai') {
+          $('aiModal').className = 'modal open';
+          if ($('logBox') && !$('logBox').children.length) {
+            pushMsg('a', 'أهلاً! قولي صرفت إيه (مثال: "25 أكل فول") أو اكتب "ملخص" أو "زود الميزانية 100" أو "امسح آخر واحد".');
+          }
+          return;
+        }
+        if (act === 'close-ai') { $('aiModal').className = 'modal'; return; }
+        if (act === 'send-ai') {
+          var v = $('aiInp').value;
+          $('aiInp').value = '';
+          ai(v);
+        }
+      }
+
+      document.addEventListener('click', onTap, false);
+
+      if ($('searchInp')) $('searchInp').addEventListener('input', render);
+      if ($('aiInp')) $('aiInp').addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { var v = e.target.value; e.target.value = ''; ai(v); }
+      });
+      if ($('fileInp')) $('fileInp').addEventListener('change', function (e) {
+        var f = e.target.files && e.target.files[0];
+        if (!f) return;
+        var r = new FileReader();
+        r.onload = function () {
+          try {
+            var p = JSON.parse(r.result);
+            if (Array.isArray(p.expenses)) state.expenses = p.expenses;
+            if (p.currency && p.currency.sym) state.currency = p.currency;
+            if (typeof p.budget === 'number') state.budget = p.budget;
+            if (Array.isArray(p.closed)) state.closed = p.closed;
+            saveEx();
+            s('masroof_cu', JSON.stringify(state.currency));
+            s('masroof_bu', String(state.budget));
+            s('masroof_cl', JSON.stringify(state.closed));
+            if ($('budInp')) $('budInp').value = state.budget || '';
+            render();
+            say('تم الاستيراد');
+          } catch (err) { say('ملف غير صالح'); }
+        };
+        r.readAsText(f);
+      });
+
+      load();
+      applyTheme();
+      fillCurr();
+      if ($('budInp') && state.budget > 0) $('budInp').value = state.budget;
+      render();
+      if ($('diagText')) $('diagText').textContent = 'جاهز • السكربت شغال';
+    })();
+  </script>
+</body>
+</html>
